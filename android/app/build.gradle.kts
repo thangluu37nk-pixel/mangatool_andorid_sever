@@ -30,8 +30,8 @@ android {
         applicationId = "com.thangpht_lab.mangatool"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
         buildConfigField("String", "API_ORIGIN", quotedApi)
         buildConfigField("String", "GITHUB_API", "\"https://api.github.com\"")
     }
@@ -81,13 +81,10 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(valida
 
 dependencies {
     implementation(libs.activity.compose)
-    implementation(platform("com.google.firebase:firebase-bom:34.13.0"))
-    implementation("com.google.firebase:firebase-auth")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("com.facebook.android:facebook-login:19.1.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.1")
     implementation(platform(libs.compose.bom))
     testImplementation("junit:junit:4.13.2")

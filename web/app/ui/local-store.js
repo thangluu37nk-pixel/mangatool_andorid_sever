@@ -111,10 +111,14 @@ export async function syncAccount() {
     if (status.pending && !status.error && !status.conflicts.length) schedule();
   }
 }
-export async function disconnectAccount() {
+export async function disconnectAccount(beforeDisconnect) {
   if (status.busy) return false;
   if (status.pending) await syncAccount();
   if (status.pending || status.conflicts.length) { setStatus({ error: 'pending_logout' }); return false; }
+  if (beforeDisconnect) {
+    try { await beforeDisconnect(); }
+    catch (error) { setStatus({ error: error.message }); return false; }
+  }
   clearTimeout(scheduled); client = null; user = null; data = readGuest(); base = {}; snapshotValue = JSON.stringify(data);
   setStatus({ ...initialStatus });
   return true;

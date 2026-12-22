@@ -8,9 +8,10 @@ const messages = {
   storage_not_configured: 'Server chưa cấu hình repo dữ liệu riêng tư.',
   private_repository_required: 'Repo dữ liệu trên server phải riêng tư.',
   invalid_session: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-  'auth/popup-closed-by-user': 'Bạn đã đóng cửa sổ đăng nhập.',
-  'auth/unauthorized-domain': 'Tên miền chưa được cho phép trong cấu hình đăng nhập.',
-  'auth/account-exists-with-different-credential': 'Email này đã dùng phương thức đăng nhập khác. Hãy dùng phương thức trước đó.',
+  cancelled: 'Bạn đã hủy đăng nhập.',
+  provider_sdk_unavailable: 'Chưa tải được nút đăng nhập. Kiểm tra mạng và tải lại trang.',
+  identity_provider_unavailable: 'Chưa kết nối được với Google/Facebook. Vui lòng thử lại.',
+  origin_not_allowed: 'Địa chỉ web chưa khớp cấu hình đăng nhập của server.',
 
   private_owned_repository_required: 'Repo dữ liệu phải riêng tư và thuộc tài khoản đang đăng nhập.',
   invalid_repository: 'Tên repo chưa hợp lệ.',
@@ -25,7 +26,7 @@ export default function AccountRuntime() {
   const status = useAccountStatus();
   useEffect(() => {
     initializeSocialAuth().catch(() => {});
-    const refresh = () => { if (document.visibilityState === 'visible') { resumeAccount(); syncAccount(); } };
+    const refresh = () => { if (document.visibilityState === 'visible') { initializeSocialAuth().then(config => { if (config.storageReady) resumeAccount(); }).catch(() => {}); syncAccount(); } };
     const timer = setInterval(refresh, 15000);
     window.addEventListener('online', refresh); document.addEventListener('visibilitychange', refresh);
     return () => { clearInterval(timer); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); };

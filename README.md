@@ -1,14 +1,14 @@
 # MangaTool
 
-Ứng dụng Android Kotlin/Compose và web React/Next.js. Bản 0.6.0 có năm khu điều hướng, sáu tác phẩm mẫu cho truyện tranh, tiểu thuyết và truyện chat. Android có tìm kiếm/lọc, xếp hạng, reader với cài đặt, tải offline, theo dõi tác giả, lịch sử, bình luận, bài viết và tự lưu bản thảo. Web có danh mục/lọc, reader ba định dạng, Tủ sách, bài viết và trình soạn bản thảo.
+Ứng dụng Android Kotlin/Compose và web React/Next.js. Bản 0.7.0 có năm khu điều hướng, sáu tác phẩm mẫu cho truyện tranh, tiểu thuyết và truyện chat. Android có tìm kiếm/lọc, xếp hạng, reader với cài đặt, tải offline, theo dõi tác giả, lịch sử, bình luận, bài viết và tự lưu bản thảo. Web có danh mục/lọc, reader ba định dạng, Tủ sách, bài viết và trình soạn bản thảo.
 
-Server Render Free đã triển khai ngày 22/12/2026 tại [MangaTool](https://mangatool-api-free.onrender.com). Health check, web, ảnh và API đọc truyện đã kiểm tra qua HTTPS. Đăng nhập và dữ liệu cá nhân vẫn cần cấu hình Firebase/Meta cùng repo dữ liệu riêng tư trên server.
+Server Render Free đã triển khai ngày 22/12/2026 tại [MangaTool](https://mangatool-api-free.onrender.com). Health check, web, ảnh và API đọc truyện đã kiểm tra qua HTTPS. Bản 0.7.0 chuyển sang Google/Meta trực tiếp và repo riêng tư, không dùng Firebase. Trạng thái đăng nhập thật được ghi trong báo cáo.
 
 [Báo cáo phân tích, kiểm thử và bảng đối chiếu chức năng](BAO_CAO_MANGATOON.md)
 
 Đã thêm đăng nhập Google/Facebook bằng SDK trong Kotlin và web. Chưa đăng nhập thì lưu dữ liệu khách trên máy. Đăng nhập tài khoản mới sẽ đưa dữ liệu khách lên server, tài khoản đã có sẽ dùng dữ liệu server. Thay đổi tài khoản tự lưu qua Node.js vào JSON trên GitHub riêng tư. [Cấu hình và hướng dẫn chạy](DONG_BO_GITHUB_JSON.md).
 
-Google/Facebook và ghi GitHub thật cần cấu hình Firebase/Meta cùng repo dữ liệu trên server. Không có màn đồng bộ riêng hoặc yêu cầu độc giả nhập GitHub token. Trạng thái mới nhất nằm ở mục 13 của báo cáo. Tin nhắn nhóm, thanh toán/VIP, xuất bản công khai và audio/video còn cần triển khai.
+Google/Facebook dùng Google Cloud OAuth và Meta App; Node.js xác thực trực tiếp và lưu phiên/dữ liệu vào repo riêng tư. Không có màn đồng bộ riêng hoặc yêu cầu độc giả nhập GitHub token. Trạng thái mới nhất nằm ở mục 17 của báo cáo. Tin nhắn nhóm, thanh toán/VIP, xuất bản công khai và audio/video còn cần triển khai.
 
 ## Web và API
 
@@ -41,7 +41,7 @@ adb shell am start -n com.thangpht_lab.mangatool/.MainActivity
 
 Để đổi server, build với `-PmangatoolApiUrl=https://ten-mien-cua-ban`. Để test debug với server trên Mac, truyền `-PmangatoolApiUrl=` và chạy `adb reverse tcp:3000 tcp:3000`.
 
-Danh mục Android ưu tiên `data/catalog.json` công khai của repo Pages, sau đó thử API Node.js. Khi mất cả hai nguồn, app dùng cache hoặc danh mục mẫu đóng gói trong APK. Dữ liệu tài khoản gọi API Node.js, server kiểm tra Firebase ID token rồi đọc/ghi repo GitHub riêng tư.
+Danh mục Android ưu tiên `data/catalog.json` công khai của repo Pages, sau đó thử API Node.js. Khi mất cả hai nguồn, app dùng cache hoặc danh mục mẫu đóng gói trong APK. Dữ liệu tài khoản gọi API Node.js, server kiểm tra phiên MangaTool rồi đọc/ghi repo GitHub riêng tư.
 
 ## Đưa web và API lên mạng
 

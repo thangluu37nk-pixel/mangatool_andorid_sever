@@ -452,6 +452,18 @@ APK Android 0.6.0 đã build thành công, 12/12 unit test đạt, cài nâng c�
 
 Server hiện chưa có cấu hình Firebase/Meta và token repo dữ liệu riêng tư, vì vậy chưa xác minh Google/Facebook thật, nhập dữ liệu khách, lưu JSON cá nhân và chuyển thiết bị trên môi trường Render. Việc API công khai hoạt động không chứng minh các luồng này đã hoạt động. Bản AAB ký upload key và kiểm thử qua Google Play vẫn chưa thực hiện.
 
+## 17. Google/Meta trực tiếp — bản 0.7.0
+
+Đã gỡ Firebase Authentication khỏi Android/web và Firebase Admin khỏi backend. Android giữ Credential Manager/Google ID và Facebook SDK; web dùng Google Identity Services và Facebook JavaScript SDK. Node.js dùng thư viện Google Auth chính thức và Meta Graph API v26.0. Module có tên Firebase cũ chỉ còn export tương thích sang xác thực trực tiếp, không tải Firebase SDK.
+
+Server cấp phiên MangaTool ngẫu nhiên hạn 30 ngày, chỉ giữ hash khóa phiên cùng danh tính/hạn dùng trong repo riêng tư. Android giữ khóa phiên bằng Keystore; web dùng cookie HttpOnly, Secure, SameSite=Lax. Phiên tồn tại qua lần khởi động lại của Render và được thu hồi riêng từng thiết bị. Không tự gộp Google/Facebook theo email. Luồng dữ liệu khách/tài khoản mới/tài khoản có sẵn giữ theo yêu cầu.
+
+Kiểm thử chuẩn bị: 27/27 web/backend và 12/12 Android đạt; Next.js production build và APK 0.7.0 build thành công. Các unit test dùng provider/GitHub mô phỏng, không được coi là đăng nhập thật. Repo Private `mangatool-data` đã tạo và kiểm tra ghi/đọc/xóa bằng file probe thực tế, không dùng dữ liệu cá nhân hoặc tạo phiên giả trên production. Token repo chỉ có Contents đọc/ghi và Metadata đọc, hạn đến 22/03/2027, chỉ lưu local/Render.
+
+Google Cloud đã có branding MangaTool, client Web cho domain Render, client Android Debug cho package/chứng chỉ hiện tại và tài khoản chủ dự án trong Test users. Google đang Testing. Meta App MangaTool đã tạo; phát hành cho người dùng bên ngoài còn cần xác minh doanh nghiệp/xét duyệt mà Meta hiển thị.
+
+Tại bước chuẩn bị mã, đăng nhập Google/Facebook thật trên Render và APK 0.7.0 cài máy thật chưa được xác nhận. Các mục 14–16 ghi kết quả cũ của 0.6.0; không dùng trạng thái Live của server cũ để suy ra đăng nhập 0.7.0 đã hoạt động. Kết quả triển khai/kiểm tra thật sẽ được bổ sung tại mục này.
+
 ## Phụ lục. Danh mục Activity của ứng dụng
 
 Manifest chứa 189 Activity trong các namespace của MangaToon và 70 Activity của thư viện tích hợp. Bảng dưới liệt kê 189 định danh lớp ứng dụng. Các màn dựa trên fragment, hộp thoại hoặc WebView có thể dùng chung một Activity.

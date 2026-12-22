@@ -1,12 +1,12 @@
 import { DataError, validateData } from './github-data.js';
-const headers = { 'Cache-Control': 'private, no-store', Vary: 'Authorization' };
+const headers = { 'Cache-Control': 'private, no-store', Vary: 'Authorization, Cookie' };
 function json(data, status = 200) { return Response.json(data, { status, headers }); }
 export function accountHandlers({ authenticate, repository }) {
   function handle(action) {
     return async request => {
       try {
         const user = await authenticate(request);
-        // The path is selected exclusively from the verified Firebase identity.
+        // The path is selected exclusively from the server-verified session.
         const store = repository();
         if (action === 'read') return json({ user, ...await store.read(user.id) });
         const raw = await request.text();

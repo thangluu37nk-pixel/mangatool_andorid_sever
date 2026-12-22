@@ -3,7 +3,8 @@ import { remoteJson } from './remote-json.js';
 export class AccountApi {
   constructor(getToken, fetcher = (...args) => fetch(...args)) { this.getToken = getToken; this.fetcher = fetcher; }
   async request(method, body) {
-    const { response, body: result } = await remoteJson('/api/v1/me/data', { method, headers: { Authorization: `Bearer ${await this.getToken()}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }, this.fetcher);
+    const token = await this.getToken();
+    const { response, body: result } = await remoteJson('/api/v1/me/data', { method, credentials: 'same-origin', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }, this.fetcher);
     if (response.status === 409) return null;
     if (!response.ok || !result) throw Error(result?.error || 'server_unavailable');
     if (!result.user?.id || !result.data || (this.user && result.user.id !== this.user.id)) throw Error('invalid_session');

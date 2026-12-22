@@ -27,9 +27,9 @@ class AccountSync(context: Context, private val store: ReadingStore) {
         private set
     private var remoteConflict = JSONObject()
     init {
-        vault.load()?.optJSONObject("config")?.let { config ->
+        vault.load()?.let { session ->
             runCatching {
-                social.configure(config)
+                social.restore(session)
                 identity = social.identity
                 if (identity != null) store.activate(true)
             }
@@ -41,7 +41,7 @@ class AccountSync(context: Context, private val store: ReadingStore) {
         try {
             val config = AccountApi.configuration(origin)
             social.signIn(provider, activity, config)
-            vault.save(JSONObject().put("config", config))
+            vault.save(social.session())
             identity = social.identity ?: throw AccountFailure("invalid_session")
             store.activate(true)
             loaded = false
@@ -110,7 +110,10 @@ class AccountSync(context: Context, private val store: ReadingStore) {
         if (busy) return false
         if (pending) sync()
         if (pending || conflicts.isNotEmpty()) { error = "pending_logout"; return false }
-        social.signOut(); vault.clear()
+        try { social.signOut() }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) { error = (failure as? AccountFailure)?.code ?: "network"; return false }
+        vault.clear()
         identity = null; conflicts = emptyList(); lastSynced = null; error = null; loaded = false
         store.activate(false)
         return true

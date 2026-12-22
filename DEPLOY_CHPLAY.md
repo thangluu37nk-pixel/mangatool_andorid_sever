@@ -1,6 +1,6 @@
 # Deploy MangaTool và phát hành Google Play
 
-Trạng thái ngày 22/12/2026: API đã triển khai trên Render Free tại https://mangatool-api-free.onrender.com. Web, ảnh, health check và API đọc truyện đã kiểm tra qua HTTPS. Android 0.6.0 mặc định dùng URL này. Chưa tạo bản phát hành có chữ ký upload key. Đăng nhập hiện dùng Firebase Authentication và vẫn cần cấu hình Firebase/Meta cùng repo dữ liệu riêng tư.
+Trạng thái ngày 22/12/2026: API đã triển khai trên Render Free tại https://mangatool-api-free.onrender.com. Web, ảnh, health check và API đọc truyện đã kiểm tra qua HTTPS. Android 0.7.0 mặc định dùng URL này. Chưa tạo bản phát hành có chữ ký upload key. Bản 0.7.0 dùng Google/Meta trực tiếp và repo dữ liệu riêng tư, không dùng Firebase. Trạng thái kiểm thử thật được ghi ở mục 17 của báo cáo.
 
 ## 1. Xuất bản mã nguồn
 
@@ -21,7 +21,7 @@ Ví dụ dùng Render, chọn New → Web Service rồi kết nối repo chứa 
 | Start Command | `npm run start:deploy` |
 | Health Check | `/api/v1/health` |
 
-Các biến trong `web/.env.example` được nhập vào Environment của hosting. Dùng repo GitHub Private riêng cho dữ liệu cá nhân. GITHUB_DATA_TOKEN chỉ đặt trên server. Hướng dẫn Firebase/Meta và quyền repo trong [DONG_BO_GITHUB_JSON.md](DONG_BO_GITHUB_JSON.md).
+Các biến trong `web/.env.example` được nhập vào Environment của hosting. Dùng repo GitHub Private riêng cho dữ liệu cá nhân. GITHUB_DATA_TOKEN chỉ đặt trên server. Hướng dẫn Google/Meta và quyền repo trong [DONG_BO_GITHUB_JSON.md](DONG_BO_GITHUB_JSON.md).
 
 Nếu hosting dùng Docker, dự án đã có `web/Dockerfile` và `.dockerignore`. Build context là thư mục `web/`. Chỉ truyền secret vào môi trường chạy container. Docker image không chép `.env.local`.
 
@@ -55,7 +55,7 @@ bash ./android/gradlew -p android :app:bundleRelease \
 
 ## 6. Kiểm thử qua Google Play
 
-Tạo ứng dụng trong Play Console, cấu hình Play App Signing rồi đưa AAB lên Internal testing. Lấy SHA của chứng chỉ App signing từ Play Console, bổ sung vào cấu hình đăng nhập Google/Firebase và Facebook theo yêu cầu của nhà cung cấp. SHA của bản debug trước đó không thay thế SHA của bản cài từ Google Play.
+Tạo ứng dụng trong Play Console, cấu hình Play App Signing rồi đưa AAB lên Internal testing. Lấy SHA của chứng chỉ App signing từ Play Console, bổ sung vào cấu hình Google Cloud OAuth và Facebook theo yêu cầu của nhà cung cấp. SHA của bản debug trước đó không thay thế SHA của bản cài từ Google Play.
 
 Cài app bằng đường dẫn Internal testing, tắt server trên Mac, ngắt ADB và dùng 4G để kiểm tra đăng nhập, lưu, mở lại, chuyển máy và lỗi mạng. Chỉ phát hành sau khi luồng này hoạt động với server công khai.
 

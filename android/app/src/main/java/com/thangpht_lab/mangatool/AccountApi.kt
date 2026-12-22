@@ -16,6 +16,8 @@ class AccountFailure(val code: String) : Exception(code)
 class AccountApi(private val origin: String, private val expectedUser: String? = null, private val getToken: suspend () -> String) {
     companion object {
         suspend fun configuration(origin: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/auth/config")
+        suspend fun signIn(origin: String, provider: String, credential: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/auth/login", method = "POST", body = JSONObject().put("provider", provider).put("credential", credential).put("channel", "android"))
+        suspend fun signOut(origin: String, token: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/auth/logout", token, "POST")
         private suspend fun fetch(url: String, token: String? = null, method: String = "GET", body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
             if (url.startsWith('/')) throw AccountFailure("authentication_not_configured")
             val read = method == "GET"

@@ -1,84 +1,81 @@
-# Google, Facebook và dữ liệu MangaTool 0.5.0
+# Google, Facebook và dữ liệu MangaTool 0.7.0
 
-Luồng hiện tại theo yêu cầu mới nhất của người dùng.
+Bản 0.7.0 bỏ Firebase Authentication ở Android, web và backend. Android dùng Google Credential Manager và Facebook SDK. Web dùng Google Identity Services và Facebook JavaScript SDK. Node.js kiểm tra thông tin từ nhà cung cấp rồi tạo phiên MangaTool.
 
-1. Chưa đăng nhập, dữ liệu khách lưu trên thiết bị hoặc trình duyệt.
-2. Đăng nhập Google/Facebook, app gửi Firebase ID token tới server Node.js để xác thực.
-3. Nếu tài khoản đã có tệp dữ liệu, app tải tệp đó và dùng dữ liệu server. Dữ liệu khách không ghi đè tài khoản.
-4. Nếu tài khoản chưa có tệp, app gửi dữ liệu khách để tạo tệp một lần. Server dùng SHA để tránh ghi đè khi hai máy cùng tạo. Bản khách đã nhập chỉ được xóa sau khi server xác nhận đã lưu.
-5. Sau đăng nhập, thay đổi tự gửi lên server. Dữ liệu tài khoản đang mở giữ trong RAM, không tạo bản dữ liệu tài khoản riêng trong SharedPreferences/LocalStorage. Thông tin phiên đăng nhập do SDK và Keystore quản lý.
-6. Đăng xuất chỉ hoàn tất khi các thay đổi đã gửi thành công. Bản khách riêng còn lại trên thiết bị được mở lại. Thay đổi tài khoản chưa gửi có thể mất nếu tiến trình bị đóng.
+## Luồng dữ liệu
 
-Không còn màn “Tài khoản và đồng bộ”, nút đồng bộ thủ công hoặc ô nhập GitHub token dành cho độc giả. Profile có hai nút Google/Facebook và Đăng xuất. Khi chưa cấu hình dịch vụ, app hiển thị lỗi rõ ràng, không giả lập đăng nhập thành công.
+1. Chưa đăng nhập: dữ liệu khách lưu tại thiết bị/trình duyệt.
+2. Đăng nhập: server xác thực bằng thư viện Google Auth chính thức hoặc kiểm tra token USER, App ID, hạn dùng và profile ID với Meta Graph API v26.0.
+3. Tài khoản đã có: tải dữ liệu server, dữ liệu khách không ghi đè tài khoản.
+4. Tài khoản mới: tạo JSON từ dữ liệu khách một lần bằng SHA để xử lý hai máy cùng tạo. Chỉ xóa dữ liệu khách đã nhập sau khi nhận xác nhận lưu.
+5. Dữ liệu tài khoản đang mở giữ trong RAM và tự lưu lên server. Android chỉ giữ khóa phiên bằng Keystore; web dùng cookie HttpOnly, Secure trên HTTPS và SameSite=Lax. Không lưu bản dữ liệu tài khoản vào SharedPreferences/localStorage.
+6. Đăng xuất chờ lưu các thay đổi và thu hồi phiên trên server; nếu lỗi mạng, app giữ phiên để có thể thử lại.
 
-## Kiến trúc
+Dữ liệu chưa được server xác nhận có thể mất nếu tiến trình bị đóng. Không tự gộp Google và Facebook theo email: đây là hai danh tính riêng cho đến khi có tính năng liên kết tài khoản được xác thực đầy đủ. Đăng nhập cùng tài khoản và cùng nhà cung cấp trên máy khác sẽ dùng cùng ID.
 
-| Thành phần | Vai trò |
+## Lưu trữ
+
+| Đường dẫn trong repo riêng tư | Nội dung |
 | --- | --- |
-| Android Kotlin | Credential Manager cho Google, Facebook SDK, Firebase Authentication |
-| Web React/Next.js | Firebase Authentication với Google/Facebook |
-| Server Next.js/Node.js | Firebase Admin kiểm tra ID token, chọn UID từ phiên đã xác thực, đọc/ghi JSON bằng GitHub Contents API |
-| Repo riêng tư | Tệp `users/<Firebase UID>.json` cho dữ liệu cá nhân |
-| Repo Pages công khai | Catalog `data/catalog.json` và trang quản trị nội dung công khai |
+| `users/<provider>_<ID-hash>.json` | Hồ sơ, tủ sách, tiến độ đọc, cài đặt, bản thảo và các dữ liệu cá nhân khác |
+| `auth/sessions/<token-hash>.json` | Danh tính đã xác thực và thời điểm hết hạn của phiên |
 
-GitHub token của repo dữ liệu chỉ nằm trong cấu hình server. Không đưa token này vào APK, giao diện độc giả hoặc biến `NEXT_PUBLIC_*`. Google/Facebook dùng chung Firebase project để cùng một UID hoạt động trên web và Android. Không tự gộp hai tài khoản chỉ vì trùng tên hoặc email.
+Khóa phiên ngẫu nhiên có hạn dùng 30 ngày; repo chỉ giữ hash của khóa phiên. Phiên không phụ thuộc RAM hay ổ đĩa tạm của Render, vì vậy server khởi động lại vẫn nhận được phiên. Đăng xuất một thiết bị không thu hồi các phiên riêng của thiết bị khác. Khi hết hạn, cần đăng nhập lại.
 
-## Cấu hình một lần
+Repo dữ liệu phải Private. GitHub token chỉ có Contents đọc/ghi và Metadata đọc trên repo dữ liệu, đặt trong Environment của Render. Token không được gửi xuống app/web. Token đang thiết lập có hạn đến 22/03/2027; thay token trên Render trước ngày này để tiếp tục lưu/đọc dữ liệu.
 
-Tạo Firebase project, đăng ký app Android với package `com.thangpht_lab.mangatool` và đăng ký web app. Trong Authentication, bật Google và Facebook. Thêm SHA-1/SHA-256 của chứng chỉ ký Android và tên miền web vào cấu hình được phép. Facebook cần App ID/Secret trong Firebase Console, cấu hình package/key hash Android và OAuth redirect URI dạng `https://<project>.firebaseapp.com/__/auth/handler` trong Meta.
+GitHub JSON phù hợp bản thử ít người dùng. Lưu tự động/polling và các yêu cầu xác thực dùng hạn mức GitHub API; cần database và cơ chế xóa dữ liệu phù hợp trước khi phát hành rộng. GitHub giữ lịch sử commit nên xóa file không tự xóa toàn bộ dữ liệu lịch sử.
 
-Sao chép `web/.env.example` thành `web/.env.local` rồi điền thông tin trên máy. Không gửi secret trong chat và không commit `.env.local`.
+## Cấu hình server
 
-| Biến | Lấy từ |
+Điền các biến theo `web/.env.example`. File local `web/.env.local` được Git bỏ qua; không gửi secret vào chat.
+
+| Biến | Nội dung |
 | --- | --- |
-| `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN` | Firebase Project settings/web app |
-| `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID` | Cấu hình web app |
-| `FIREBASE_ANDROID_API_KEY`, `FIREBASE_ANDROID_APP_ID` | Cấu hình Android, các trường `current_key` và `mobilesdk_app_id` trong google-services.json |
-| `GOOGLE_WEB_CLIENT_ID` | OAuth client loại Web, cùng Firebase project |
-| `FACEBOOK_APP_ID`, `FACEBOOK_CLIENT_TOKEN` | Meta App settings, client token công khai dùng cho Android SDK |
-| `FIREBASE_ADMIN_SERVICE_ACCOUNT_JSON` | Service account JSON của Firebase, chỉ lưu phía server. Có thể bỏ nếu môi trường server đã có Application Default Credentials |
-| `GITHUB_DATA_OWNER`, `GITHUB_DATA_REPO`, `GITHUB_DATA_BRANCH` | Repo dữ liệu riêng tư, khởi tạo README và nhánh mặc định |
-| `GITHUB_DATA_TOKEN` | Fine-grained token chỉ cấp Contents đọc/ghi cho repo dữ liệu |
+| `APP_ORIGIN` | `https://mangatool-api-free.onrender.com` |
+| `GOOGLE_WEB_CLIENT_ID` | OAuth Client ID loại Web, cùng Google Cloud project với client Android |
+| `FACEBOOK_APP_ID` | ID ứng dụng Meta |
+| `FACEBOOK_CLIENT_TOKEN` | Client token để khởi tạo Facebook SDK; không phải App Secret |
+| `FACEBOOK_APP_SECRET` | Chỉ backend dùng để xác thực với Meta |
+| `GITHUB_DATA_OWNER` | `thangluu37nk-pixel` |
+| `GITHUB_DATA_REPO` | `mangatool-data` |
+| `GITHUB_DATA_BRANCH` | `main` |
+| `GITHUB_DATA_TOKEN` | Token giới hạn Contents đọc/ghi trên repo dữ liệu |
 
-Google/Facebook không cần dùng Firebase Database. Firebase trong dự án này phục vụ xác thực. Repo dữ liệu cá nhân phải đặt Private. Trang Pages công khai vẫn dùng cho catalog.
+Không cần Firebase project, google-services.json hoặc service account Firebase. Google Web Client Secret không được dùng trong luồng nhận ID token hiện tại.
 
-## Chạy và cài thử
+## Google và Meta
 
-Web cần Node.js 24.12 trở lên theo yêu cầu SDK hiện tại.
+Google: tạo Web OAuth Client với JavaScript origin của website, tạo Android OAuth Client với package `com.thangpht_lab.mangatool` và SHA-1 của chứng chỉ ký APK. Bản từ Google Play cần thêm SHA của Play App Signing. Google đang ở Testing thì chỉ tài khoản được thêm trong Audience/Test users sử dụng được.
+
+Meta: thêm nền tảng Android với package, activity `com.thangpht_lab.mangatool.MainActivity` và key hash; thêm Website với URL HTTPS. Bật JavaScript SDK và cho phép domain website. Chỉ yêu cầu `public_profile`. App chưa phát hành thì chỉ các tài khoản có vai trò phù hợp mới dùng được. Hoàn thành yêu cầu xác minh doanh nghiệp/xét duyệt mà Meta hiển thị trước khi mở cho người dùng bên ngoài.
+
+## API
+
+| API | Hành vi |
+| --- | --- |
+| `GET /api/v1/auth/config` | Cấu hình công khai và trạng thái nhà cung cấp; không trả secret |
+| `POST /api/v1/auth/login` | Xác thực Google/Facebook; Android nhận bearer token, web nhận cookie HttpOnly |
+| `GET /api/v1/auth/session` | Khôi phục danh tính của phiên hợp lệ |
+| `POST /api/v1/auth/logout` | Thu hồi phiên hiện tại |
+| `GET /api/v1/me/data` | Đọc dữ liệu của danh tính đã xác thực |
+| `POST /api/v1/me/data` | Tạo dữ liệu khách nếu chưa có, nếu đã có trả dữ liệu server |
+| `PUT /api/v1/me/data` | Lưu theo SHA; xung đột trả 409 |
+
+Mọi đường dẫn dữ liệu được chọn từ danh tính server, không tin userId do client gửi. Web kiểm tra Origin và không lưu khóa phiên trong JavaScript/localStorage. Các yêu cầu ghi không tự gửi lặp khi mất phản hồi.
+
+## Build và kiểm tra
 
 ```sh
 npm --prefix web ci
 npm --prefix web test
 npm --prefix web run build:deploy
 npm --prefix web run start:deploy
+bash ./android/gradlew -p android :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Bản Android debug mặc định trỏ tới server local qua ADB.
+Android mặc định dùng Render HTTPS theo `android/gradle.properties`. Bản debug local có thể ghi đè bằng `-PmangatoolApiUrl=` và dùng ADB reverse cổng 3000.
 
-```sh
-./android/gradlew -p android :app:testDebugUnitTest :app:assembleDebug
-adb reverse tcp:3000 tcp:3000
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.thangpht_lab.mangatool/.MainActivity
-```
+27/27 kiểm thử web/backend và 12/12 Android đã đạt khi chuẩn bị 0.7.0. Các ca nhà cung cấp trong unit test dùng thư viện/HTTP mô phỏng; không thay thế đăng nhập thật. Repo dữ liệu thực đã kiểm tra ghi/đọc/xóa bằng file probe, không dùng dữ liệu người dùng hoặc phiên giả trên production. Trạng thái deploy và kiểm thử thật được cập nhật trong báo cáo MangaToon.
 
-Với server HTTPS đã triển khai, build thêm `-PmangatoolApiUrl=https://ten-mien-server` và không cần ADB reverse. GitHub Pages không chạy Node.js, nên API xác thực và dữ liệu cần một môi trường Node.js riêng.
-
-## JSON và cập nhật
-
-Tệp cá nhân giữ schemaVersion 1, userId là Firebase UID và data là các khóa hồ sơ, Tủ sách, chương đang đọc, thiết lập, bản thảo/bài viết/bình luận theo ID. File không chứa GitHub token hay Firebase ID token.
-
-| API | Hành vi |
-| --- | --- |
-| `GET /api/v1/auth/config` | Chỉ cấu hình SDK công khai, không trả secret server |
-| `GET /api/v1/me/data` | Đọc dữ liệu của UID đã xác thực |
-| `POST /api/v1/me/data` | Tạo từ dữ liệu khách nếu chưa tồn tại, nếu đã có trả dữ liệu hiện tại |
-| `PUT /api/v1/me/data` | Lưu theo SHA, trả 409 nếu có thay đổi đồng thời |
-
-Hai máy sửa các khóa khác nhau được hợp nhất. Cùng sửa một khóa sẽ hiển thị hai phiên bản để chọn. File tối đa khoảng 900 KB. App không báo đã lưu trước khi server xác nhận. Tọa độ cuộn pixel và tệp nội dung offline của từng máy không đưa vào JSON cá nhân.
-
-## Phạm vi kiểm thử
-
-Unit test kiểm tra tạo tài khoản, tải tài khoản có sẵn, không ghi đè dữ liệu khi tạo đồng thời, tách UID, SHA cũ, yêu cầu xác thực và dữ liệu khách/tài khoản. Các ca này dùng phiên và GitHub API mô phỏng. Đăng nhập Google/Facebook thật cùng ghi GitHub thật còn cần cấu hình dự án và repo trên server. Chi tiết build/cài thiết bị được ghi trong mục 13 của báo cáo.
-
-Tài liệu chính thức: [Google trên Android](https://firebase.google.com/docs/auth/android/google-signin), [Facebook trên Android](https://firebase.google.com/docs/auth/android/facebook-login), [kiểm tra ID token trên server](https://firebase.google.com/docs/auth/admin/verify-id-tokens).
+Tài liệu: [Google Android](https://developer.android.com/identity/sign-in/credential-manager-siwg), [Google backend](https://developers.google.com/identity/sign-in/android/backend-auth), [Meta token verification](https://developers.facebook.com/docs/facebook-login/guides/%20access-tokens/debugging), [giới hạn Render Free](https://render.com/docs/free).

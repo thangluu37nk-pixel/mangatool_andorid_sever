@@ -7,7 +7,7 @@
 - Repo: `thangluu37nk-pixel/mangatool_andorid_sever`, nhánh `deploy/render-free`, root `web`.
 - Gói Free, Singapore, Node.js 24.12.0. Tự deploy khi commit thay đổi mã nguồn web.
 - Deploy đầu tiên `023e6b6` thành công. Health, web, ảnh, danh mục 6 truyện, chi tiết và chương đều trả 200 qua HTTPS. API cá nhân không có phiên trả 401.
-- Google/Facebook và lưu JSON cá nhân chưa được xác minh trên server thật vì chưa điền cấu hình Firebase/Meta và repo dữ liệu riêng tư.
+- Deploy đầu tiên 0.6.0 chưa có cấu hình đăng nhập. Trạng thái 0.7.0 xác thực Google/Meta trực tiếp được ghi ở mục 17 của báo cáo.
 
 Android mặc định dùng URL Render trong `android/gradle.properties`. Bản debug local có thể ghi đè bằng `-PmangatoolApiUrl=`; khi đó cần server Mac và `adb reverse tcp:3000 tcp:3000`.
 
@@ -37,14 +37,13 @@ Sau khi tạo thành công, Render cấp URL thực tế dạng `https://<ten-di
 
 Dịch vụ có thể phục vụ danh mục mẫu khi chưa điền thông tin đăng nhập. Google/Facebook và dữ liệu tài khoản cần cấu hình trong Environment trên Render theo `web/.env.example`:
 
-- Thông tin Firebase web/Android và Google Web Client ID.
-- Meta App ID và client token. App Secret được cấu hình trong nhà cung cấp Facebook ở Firebase Console.
-- Firebase Admin service account cho server, hoặc Application Default Credentials của môi trường triển khai.
+- Google Web Client ID, cùng Google Cloud project với OAuth client Android có package/SHA của chứng chỉ ký phù hợp.
+- Meta App ID, client token và Facebook App Secret. App Secret chỉ được backend sử dụng.
 - Repo dữ liệu GitHub riêng tư và token Contents đọc/ghi của repo đó.
 
 Không commit `.env.local`. Các giá trị bí mật chỉ được đưa vào Environment của dịch vụ. Dữ liệu tài khoản lưu bằng JSON trên repo riêng tư, không phụ thuộc ổ đĩa tạm của Render.
 
-Luồng dữ liệu vẫn giữ yêu cầu hiện tại. Khách lưu trên thiết bị, tài khoản mới nhập dữ liệu khách một lần, tài khoản đã có tải dữ liệu server. Bản triển khai hiện vẫn dùng Firebase Authentication.
+Luồng dữ liệu vẫn giữ yêu cầu hiện tại. Khách lưu trên thiết bị, tài khoản mới nhập dữ liệu khách một lần, tài khoản đã có tải dữ liệu server. Bản 0.7.0 dùng Google/Meta trực tiếp, không cần Firebase.
 
 ## Khi server ngủ
 
