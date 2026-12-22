@@ -1,0 +1,23 @@
+.DS_Store
+.gradle/
+.idea/
+local.properties
+android/**/build/
+web/node_modules/
+web/.next/
+web/.env*
+
+output/verification/
+
+!web/.env.example
+**/google-services.json
+**/*service-account*.json
+**/*.keystore
+**/*.jks
+**/key.properties
+android/keystore.properties
+
+output/releases/
+
+# Separate Git checkout for the Pages admin.
+/server/

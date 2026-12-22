@@ -1,5 +1,18 @@
 # Triển khai MangaTool lên Render Free
 
+## Dịch vụ đã triển khai ngày 22/12/2026
+
+- URL: https://mangatool-api-free.onrender.com.
+- Dashboard: https://dashboard.render.com/web/srv-dcku4ta9lscs73ahuns0.
+- Repo: `thangluu37nk-pixel/mangatool_andorid_sever`, nhánh `deploy/render-free`, root `web`.
+- Gói Free, Singapore, Node.js 24.12.0. Tự deploy khi commit thay đổi mã nguồn web.
+- Deploy đầu tiên `023e6b6` thành công. Health, web, ảnh, danh mục 6 truyện, chi tiết và chương đều trả 200 qua HTTPS. API cá nhân không có phiên trả 401.
+- Google/Facebook và lưu JSON cá nhân chưa được xác minh trên server thật vì chưa điền cấu hình Firebase/Meta và repo dữ liệu riêng tư.
+
+Android mặc định dùng URL Render trong `android/gradle.properties`. Bản debug local có thể ghi đè bằng `-PmangatoolApiUrl=`; khi đó cần server Mac và `adb reverse tcp:3000 tcp:3000`.
+
+APK `output/releases/MangaTool-0.6.0-Render-debug.apk` đã build, qua 12/12 unit test và cài nâng cấp trên Samsung SM-A066B. Đã mở app và kiểm tra hộp đăng nhập khi không có ADB reverse; Google trả thông báo thiếu cấu hình đúng thực tế. Chưa kiểm thử chuyển máy bằng tài khoản thật.
+
 ## Cấu hình đã chuẩn bị
 
 `render.yaml` tạo đúng một Web Service gói Free tại Singapore, dùng Node.js 24.12.0. Không tạo database, ổ đĩa, cron job hay tài nguyên trả phí.
