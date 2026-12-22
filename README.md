@@ -53,7 +53,7 @@ Android 0.8.0 lấy danh mục từ API Node.js để nhận thay đổi quản 
 
 [Hướng dẫn deploy server HTTPS và phát hành AAB lên Google Play](DEPLOY_CHPLAY.md). Đã có Dockerfile và cấu hình ký bản release bằng upload key riêng. Build release yêu cầu URL API HTTPS và file keystore.properties trên máy.
 
-Trang quản trị CRUD cho GitHub Pages nằm trong [server/mangatool_andorid_sever](server/mangatool_andorid_sever/README.md). Trang tĩnh này đọc/ghi catalog bằng GitHub Contents API. Dữ liệu cá nhân nằm trong repo riêng tư khác. [GitHub Pages phục vụ web tĩnh](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
+Đường dẫn GitHub Pages cũ chuyển tới web quản trị trên Render để dùng cùng đăng nhập và phân quyền server. Checkout `server/mangatool_andorid_sever` là phiên bản Pages cũ, không còn là nguồn quản lý nội dung của Android 0.8.0. [GitHub Pages phục vụ web tĩnh](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
 
 Web quản trị và API trong `web/` dùng môi trường Next.js/Node.js. GitHub chạy [workflow build/test](.github/workflows/build.yml). [Triển khai Next.js](https://nextjs.org/docs/app/getting-started/deploying).
 

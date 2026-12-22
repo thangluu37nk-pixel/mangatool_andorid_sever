@@ -9,10 +9,11 @@
 - Deploy đầu tiên `023e6b6` thành công. Health, web, ảnh, danh mục 6 truyện, chi tiết và chương đều trả 200 qua HTTPS. API cá nhân không có phiên trả 401.
 - Deploy đầu tiên 0.6.0 chưa có cấu hình đăng nhập. Trạng thái 0.7.0 xác thực Google/Meta trực tiếp được ghi ở mục 17 của báo cáo.
 - Bản 0.7.0 đã deploy cùng cấu hình Google/Meta và repo dữ liệu riêng tư. Đã đăng nhập thật Google trên Android/web, Facebook trên web; Facebook Android và khôi phục cùng một tài khoản trên hai thiết bị chưa xác minh. Google đang Testing, Meta App chưa phát hành công khai.
+- Bản 0.8.0 đã deploy tại commit `064c90b`: web đăng nhập → quản trị, phân quyền server, CRUD và hàng chờ duyệt dùng kho riêng tư. Demo đã đăng nhập thật trên Render; phiên độc giả bị từ chối quyền quản trị. [Hướng dẫn quản trị](ADMIN.md).
 
 Android mặc định dùng URL Render trong `android/gradle.properties`. Bản debug local có thể ghi đè bằng `-PmangatoolApiUrl=`; khi đó cần server Mac và `adb reverse tcp:3000 tcp:3000`.
 
-APK hiện tại `output/releases/MangaTool-0.7.0-DirectAuth-debug.apk` đã build, qua 12/12 unit test và cài nâng cấp trên Samsung SM-A066B. Đăng nhập Google trên máy thật và nhập dữ liệu khách vào repo riêng tư thành công. Chưa kiểm thử chuyển máy bằng cùng một tài khoản thật.
+APK hiện tại `output/releases/MangaTool-0.8.0-Admin-debug.apk` đã build, qua 12/12 unit test; chưa cài trên Samsung vì ADB chưa có thiết bị. Bản 0.7.0 trước đó đã cài và đăng nhập Google trên máy thật, nhập dữ liệu khách vào repo riêng tư thành công. Chưa kiểm thử chuyển máy bằng cùng một tài khoản thật.
 
 ## Cấu hình đã chuẩn bị
 

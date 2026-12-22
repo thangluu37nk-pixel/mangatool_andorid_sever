@@ -498,7 +498,13 @@ Android chuyển sang danh mục quản lý bởi API, có gửi bài và tác p
 
 Kho quản trị riêng tư đã khởi tạo bằng 6 tác phẩm và nhập 3 hồ sơ đã có, giữ dữ liệu cá nhân. Giới hạn toàn tài liệu 850 KB và 1.000 mục mỗi loại. Thêm tài khoản là hồ sơ chờ liên kết email Google đã xác minh; không tạo tài khoản Google hoặc gửi email. Xóa tài khoản chặn phiên và xóa tài liệu cá nhân hiện tại, còn lịch sử Git; chưa phải xóa sạch khỏi mọi lịch sử lưu trữ.
 
-Kiểm thử local đã đạt 35/35 web/server, production build Next.js và 12/12 Android, APK 0.8.0 tạo thành công. Giao diện đăng nhập demo đã vào bảng điều khiển với kho GitHub thật ở môi trường local. Kết quả deploy và kiểm tra công khai được cập nhật sau khi triển khai; chưa xác minh Android 0.8.0 trên máy thật do ADB chưa có thiết bị. Chi tiết thao tác, API và phần còn thiếu tại [ADMIN.md](ADMIN.md). Chức năng chưa có như tin nhắn nhóm, thanh toán/VIP, push và media không được tính là hoàn tất trong thay đổi này.
+Kiểm thử local đạt 35/35 web/server, production build Next.js và 12/12 Android; APK `output/releases/MangaTool-0.8.0-Admin-debug.apk` tạo thành công. [GitHub Actions 50973922331](https://github.com/thangluu37nk-pixel/mangatool_andorid_sever/actions/runs/50973922331) của commit `064c90b` đạt cả web và Android, đã tạo artifact APK.
+
+Render xác nhận Live tại deploy `dep-dckvu0e7bikc73ak3e40`, dùng mã quản trị `064c90b`. Đã đăng nhập demo qua màn đăng nhập công khai và vào `/admin`, API xác nhận role admin. Phiên Facebook độc giả có sẵn trả 403 khi gọi API quản trị. Health/catalog/config trả 200; catalog vẫn có 6 tác phẩm. Đường dẫn đọc cũ chuyển về màn đăng nhập.
+
+Đã thao tác thêm/sửa/xóa thể loại bằng giao diện với kho GitHub thật, xác nhận mục thử đã được xóa. Đã gửi bài thử bằng API gửi duyệt với phiên demo, xác nhận chưa công khai, duyệt qua biểu mẫu web, xác nhận API công khai có bài, rồi gỡ qua giao diện và xác nhận API không còn bài. Đây là kiểm tra API cùng luồng app, không phải kiểm tra thao tác gửi bài từ APK thật. Trên Render cũng đã xác minh tạo/sửa/xóa mục thử qua API quản trị và giữ mục tắt ẩn khỏi cấu hình công khai. Ảnh desktop/mobile lưu trong `output/verification/admin-2026-12-22/`.
+
+Chưa cài hoặc xác minh Android 0.8.0 trên máy thật do `adb devices` chưa có thiết bị. Facebook Android, khôi phục tài khoản trên hai thiết bị, Google/Meta công khai và Google Play vẫn chưa được nghiệm thu trong lượt này. Chi tiết thao tác, API và phần còn thiếu tại [ADMIN.md](ADMIN.md). Tin nhắn nhóm, thanh toán/VIP, push và media không được tính là hoàn tất trong thay đổi này.
 
 ## Phụ lục. Danh mục Activity của ứng dụng
 

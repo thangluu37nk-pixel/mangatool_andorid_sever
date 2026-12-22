@@ -2,6 +2,8 @@
 
 Web tại https://mangatool-api-free.onrender.com dùng để quản trị ứng dụng Android. `/` là màn đăng nhập, `/admin` là bảng điều khiển. Các trang đọc truyện web cũ chuyển về đăng nhập. API đọc truyện vẫn phục vụ app.
 
+Trang GitHub Pages cũ `https://thangluu37nk-pixel.github.io/mangatool_andorid_sever/` chuyển tới địa chỉ Render. File `index.html` ở nhánh `main` của repo GitHub giữ liên kết chuyển này; backend chạy từ `web/` của nhánh `deploy/render-free`.
+
 ## Đăng nhập
 
 Tài khoản demo được tạo riêng theo yêu cầu, tên `demo.admin`. Mật khẩu ngẫu nhiên nằm trong `output/admin-demo-credentials.txt` trên máy chủ dự án, quyền file 0600 và bị loại khỏi Git. Server chỉ nhận hash scrypt trong `ADMIN_DEMO_PASSWORD_HASH`, cùng `ADMIN_DEMO_USERNAME`; không nhúng mật khẩu vào JavaScript hoặc APK.
