@@ -462,7 +462,30 @@ Kiểm thử chuẩn bị: 27/27 web/backend và 12/12 Android đạt; Next.js p
 
 Google Cloud đã có branding MangaTool, client Web cho domain Render, client Android Debug cho package/chứng chỉ hiện tại và tài khoản chủ dự án trong Test users. Google đang Testing. Meta App MangaTool đã tạo; phát hành cho người dùng bên ngoài còn cần xác minh doanh nghiệp/xét duyệt mà Meta hiển thị.
 
-Tại bước chuẩn bị mã, đăng nhập Google/Facebook thật trên Render và APK 0.7.0 cài máy thật chưa được xác nhận. Các mục 14–16 ghi kết quả cũ của 0.6.0; không dùng trạng thái Live của server cũ để suy ra đăng nhập 0.7.0 đã hoạt động. Kết quả triển khai/kiểm tra thật sẽ được bổ sung tại mục này.
+### 17.1. Đã xác minh trên môi trường thật ngày 22/12/2026
+
+Mã 0.7.0 đã được đưa lên nhánh GitHub `deploy/render-free` và triển khai tại https://mangatool-api-free.onrender.com. Cấu hình công khai trả `authMode: direct`, `storageReady: true`, cả hai provider Google/Facebook đều bật. API dữ liệu và API phiên không có xác thực trả 401. Bí mật Google/Meta/GitHub không được đưa vào APK hoặc repo mã nguồn công khai.
+
+| Luồng | Kết quả thực tế |
+| --- | --- |
+| Cài APK 0.7.0 lên Samsung SM-A066B | Thành công, package `com.thangpht_lab.mangatool`, versionCode 7 |
+| Google trên Android | Đăng nhập thành công, giao diện báo đã lưu trên server |
+| Nhập dữ liệu khách vào tài khoản Google mới trên Android | Đã đọc lại JSON trong repo riêng tư, có tiến độ `progress/tram-mua` và tổng cộng 3 khóa dữ liệu |
+| Google trên web | Đăng nhập thành công qua Google Identity Services, API phiên xác nhận provider `google.com` |
+| Đăng xuất Google trên web | API phiên trả 401 sau đăng xuất |
+| Facebook trên web | Đăng nhập thành công qua SDK Meta, API phiên xác nhận provider `facebook.com`, API dữ liệu trả 200 |
+
+Hai lần thử Google trên Android và web dùng hai tài khoản khác nhau. Tài khoản web mới có dữ liệu rỗng, tách biệt với tài khoản Android. Kết quả này xác minh phân tách tài khoản, chưa xác minh khôi phục cùng một tài khoản trên hai thiết bị. Không ghi tên, email hoặc token của tài khoản thử vào báo cáo.
+
+APK để cài thử: `output/releases/MangaTool-0.7.0-DirectAuth-debug.apk`. Google/Facebook đã có cấu hình trên Render và repo dữ liệu riêng tư đã hoạt động; trạng thái thiếu cấu hình ở mục 16 là kết quả lịch sử của bản 0.6.0.
+
+### 17.2. Chưa xác minh hoặc chưa phát hành
+
+Chưa kiểm thử Facebook trên Android, khôi phục cùng một tài khoản trên hai thiết bị và khôi phục phiên sau khi khởi động lạnh APK 0.7.0. Kết nối ADB với Samsung đã ngắt sau lần đăng nhập Google; không suy ra các luồng còn lại từ kiểm thử web hoặc unit test. Chưa kiểm thử bản cài qua Google Play hoặc mạng 4G.
+
+Google còn ở Testing và Meta App chưa phát hành cho người dùng bên ngoài. Facebook web thành công với tài khoản có quyền thử nghiệm không chứng minh mọi tài khoản Facebook đều đăng nhập được. Chưa nộp xét duyệt Meta, chưa tạo AAB ký upload key và chưa đăng app lên Google Play. Mục Google Play trong cấu hình Android Meta chỉ ghi thông tin nền tảng; nếu dashboard yêu cầu URL cửa hàng hợp lệ thì cần hoàn tất yêu cầu đó trước khi xác nhận Facebook Android.
+
+Workflow Android trên GitHub từng dừng với mã 127 ở `sdkmanager` vì chưa chuẩn bị công cụ SDK. Đã thêm bước `android-actions/setup-android@v4` trước khi cài platform Android 36; chỉ ghi nhận CI đạt sau khi lượt chạy mới hoàn tất. Các kết quả 27/27 web và 12/12 Android nêu trên là kiểm thử local đã hoàn tất.
 
 ## Phụ lục. Danh mục Activity của ứng dụng
 
