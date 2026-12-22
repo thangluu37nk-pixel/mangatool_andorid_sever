@@ -92,6 +92,8 @@ const works = [
   },
 ];
 
+export function seedCatalog() { return structuredClone(works); }
+
 function searchable(text) {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replaceAll("đ", "d");
 }

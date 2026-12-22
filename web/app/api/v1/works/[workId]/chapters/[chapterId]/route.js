@@ -1,9 +1,7 @@
-import { getChapter } from "../../../../../../../lib/catalog.js";
+import { publicContent } from '../../../../../../../lib/server/control-handlers.js';
+export const dynamic = 'force-dynamic';
 
 export async function GET(_request, { params }) {
   const { workId, chapterId } = await params;
-  const chapter = getChapter(workId, chapterId);
-  return chapter
-    ? Response.json({ chapter })
-    : Response.json({ error: "chapter_not_found" }, { status: 404 });
+  return publicContent('chapter', _request, { workId, chapterId });
 }

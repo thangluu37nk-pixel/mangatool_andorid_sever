@@ -21,7 +21,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-fun DetailScreen(work: Work, catalog: Catalog, store: ReadingStore, back: () -> Unit, read: (String) -> Unit) {
+fun DetailScreen(work: Work, catalog: Catalog, store: ReadingStore, sync: AccountSync, back: () -> Unit, read: (String) -> Unit) {
     val context = LocalContext.current
     val shareText = stringResource(R.string.share_work, work.title)
     val shareLabel = stringResource(R.string.share)
@@ -31,6 +31,7 @@ fun DetailScreen(work: Work, catalog: Catalog, store: ReadingStore, back: () -> 
     var failed by remember { mutableStateOf(false) }
     var comments by remember { mutableStateOf(false) }
     var rating by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf(false) }
     val savedChapter = store.text(work.id)
     val resume = work.chapters.find { it.id == savedChapter } ?: work.chapters.firstOrNull()
     Scaffold(bottomBar = {
@@ -73,6 +74,7 @@ fun DetailScreen(work: Work, catalog: Catalog, store: ReadingStore, back: () -> 
                             Text(stringResource(if (store.flag("author/${work.author}")) R.string.unfollow_author else R.string.follow_author), style = MaterialTheme.typography.labelSmall)
                         }
                         IconButton(onClick = { comments = true }) { Icon(Icons.Rounded.ChatBubbleOutline, stringResource(R.string.comments)) }
+                        IconButton(onClick = { reporting = true }) { Icon(Icons.Rounded.Flag, "Báo cáo nội dung") }
                         IconButton(enabled = !downloading, onClick = {
                             scope.launch {
                                 downloading = true; failed = false; completed = 0
@@ -101,7 +103,8 @@ fun DetailScreen(work: Work, catalog: Catalog, store: ReadingStore, back: () -> 
             }
         }
     }
-    if (comments) CommentsDialog("work/${work.id}", store) { comments = false }
+    if (comments) CommentsDialog("work/${work.id}", store, sync = sync) { comments = false }
+    if (reporting) ReportDialog("work/${work.id}", sync) { reporting = false }
     if (rating) AlertDialog(onDismissRequest = { rating = false }, title = { Text(stringResource(R.string.rating)) }, text = {
         Row { (1..5).forEach { stars -> IconButton(onClick = { store.put("rating/${work.id}", stars); rating = false }) { Icon(Icons.Rounded.Star, "$stars", tint = Teal) } } }
     }, confirmButton = { TextButton(onClick = { rating = false }) { Text(stringResource(R.string.cancel)) } })
@@ -146,9 +149,11 @@ fun LibraryScreen(works: List<Work>, store: ReadingStore, back: () -> Unit, open
 }
 
 @Composable
-fun NotificationsScreen(works: List<Work>, store: ReadingStore, back: () -> Unit, open: (Work) -> Unit) {
+fun NotificationsScreen(works: List<Work>, store: ReadingStore, appConfig: org.json.JSONObject?, back: () -> Unit, open: (Work) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(22.dp)) {
-        item { PageHeader(stringResource(R.string.notifications), back); SectionTitle(stringResource(R.string.notice_title)); Text(stringResource(R.string.notice_body), color = Muted) }
+        item { PageHeader(stringResource(R.string.notifications), back) }
+        val notices = appConfig?.optJSONArray("announcements")
+        if (notices != null) items(notices.length()) { index -> val notice = notices.getJSONObject(index); Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Column(Modifier.padding(18.dp)) { Text(notice.getString("title"), style = MaterialTheme.typography.titleMedium); Text(notice.getString("body"), Modifier.padding(top = 8.dp), color = Muted) } } }
         val followed = works.filter { store.flag("author/${it.author}") }
         items(followed, key = { it.id }) { work -> BookRow(work, { open(work) }) }
         if (followed.isEmpty()) item { EmptyState(R.string.empty_notifications) }

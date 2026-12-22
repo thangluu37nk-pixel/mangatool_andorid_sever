@@ -30,8 +30,8 @@ android {
         applicationId = "com.thangpht_lab.mangatool"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.8.0"
         buildConfigField("String", "API_ORIGIN", quotedApi)
         buildConfigField("String", "GITHUB_API", "\"https://api.github.com\"")
     }

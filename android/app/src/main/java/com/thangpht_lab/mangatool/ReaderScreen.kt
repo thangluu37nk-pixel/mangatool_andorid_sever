@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.first
 
 @Composable
-fun ReaderScreen(work: Work, chapter: Chapter, store: ReadingStore, back: () -> Unit, open: (String) -> Unit) {
+fun ReaderScreen(work: Work, chapter: Chapter, store: ReadingStore, sync: AccountSync, back: () -> Unit, open: (String) -> Unit) {
     var settings by remember { mutableStateOf(false) }
     var chapters by remember { mutableStateOf(false) }
     var comments by remember { mutableStateOf(false) }
@@ -67,7 +67,7 @@ fun ReaderScreen(work: Work, chapter: Chapter, store: ReadingStore, back: () -> 
         if (horizontal) {
             HorizontalPager(pager, modifier = Modifier.weight(1f)) { index ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp)) {
-                    if (work.format == "comic") Image(painterResource(artResource(chapter.images[index])), chapter.title, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+                    if (work.format == "comic") RemoteArt(chapter.images[index], chapter.title, Modifier.fillMaxWidth(), scale = ContentScale.FillWidth)
                     else Text(chapter.paragraphs[index], color = foreground, fontFamily = FontFamily.Serif, fontSize = size.sp, lineHeight = (size + spacing).sp)
                 }
             }
@@ -75,7 +75,7 @@ fun ReaderScreen(work: Work, chapter: Chapter, store: ReadingStore, back: () -> 
         } else {
             Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = if (work.format == "comic") 0.dp else 22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (work.format == "comic") {
-                    chapter.images.forEach { image -> Image(painterResource(artResource(image)), chapter.title, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
+                    chapter.images.forEach { image -> RemoteArt(image, chapter.title, Modifier.fillMaxWidth(), scale = ContentScale.FillWidth) }
                     chapter.captions.forEach { Text(it, Modifier.padding(horizontal = 22.dp), color = foreground, fontSize = size.sp, lineHeight = (size + spacing).sp) }
                 }
                 chapter.paragraphs.forEach { Text(it, fontFamily = FontFamily.Serif, color = foreground, fontSize = size.sp, lineHeight = (size + spacing).sp) }
@@ -117,7 +117,7 @@ fun ReaderScreen(work: Work, chapter: Chapter, store: ReadingStore, back: () -> 
     if (chapters) AlertDialog(onDismissRequest = { chapters = false }, title = { Text(stringResource(R.string.chapters)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) { work.chapters.forEach { item -> TextButton(onClick = { chapters = false; open(item.id) }) { Text(item.title) } } }
     }, confirmButton = { TextButton(onClick = { chapters = false }) { Text(stringResource(R.string.cancel)) } })
-    if (comments) CommentsDialog("chapter/${work.id}/${chapter.id}", store) { comments = false }
+    if (comments) CommentsDialog("chapter/${work.id}/${chapter.id}", store, sync = sync) { comments = false }
 }
 
 @Composable

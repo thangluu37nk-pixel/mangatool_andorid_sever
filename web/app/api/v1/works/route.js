@@ -1,6 +1,3 @@
-import { listWorks } from "../../../../lib/catalog.js";
-
-export function GET(request) {
-  const query = new URL(request.url).searchParams.get("q") ?? "";
-  return Response.json({ works: listWorks(query) });
-}
+import { publicContent } from '../../../../lib/server/control-handlers.js';
+export const dynamic = 'force-dynamic';
+export const GET = request => publicContent('works', request);

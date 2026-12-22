@@ -1,6 +1,8 @@
 import { OAuth2Client } from 'google-auth-library';
 import { createHash, randomBytes } from 'node:crypto';
 import { DataError, GitHubDataRepository } from './github-data.js';
+import { accountAccess } from './control-store.js';
+import { verifyDemo } from './demo-auth.js';
 
 const google = new OAuth2Client();
 const lifetime = 30 * 24 * 60 * 60 * 1000;
@@ -31,12 +33,15 @@ function identity(provider, subject, name) {
 }
 export async function verifySocialCredential(provider, credential, { googleClient = google, fetcher = fetch, now = Date.now } = {}) {
   if (typeof credential !== 'string' || !credential || credential.length > 12000) throw new DataError('invalid_session', 401);
+  if (provider === 'local') return verifyDemo(credential);
   if (provider === 'google') {
     if (!process.env.GOOGLE_WEB_CLIENT_ID) throw new DataError('authentication_not_configured');
     try {
       const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_WEB_CLIENT_ID });
       const payload = ticket.getPayload();
-      return identity('google', payload.sub, payload.name);
+      const user = identity('google', payload.sub, payload.name);
+      if (payload.email_verified === true && typeof payload.email === 'string') user.verifiedEmail = payload.email.toLowerCase();
+      return user;
     } catch { throw new DataError('invalid_session', 401); }
   }
   if (provider !== 'facebook') throw new DataError('unsupported_provider', 400);
@@ -95,10 +100,10 @@ export function sessionToken(request) {
 export function sessionCookie(token = '', maxAge = 0) {
   return `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
 }
-export function createSessionService({ store, verify = verifySocialCredential, now = Date.now }) {
+export function createSessionService({ store, verify = verifySocialCredential, now = Date.now, authorizeUser = async user => user }) {
   return {
     async signIn(provider, credential) {
-      const user = await verify(provider, credential);
+      const user = await authorizeUser(await verify(provider, credential), true);
       const token = 'mt1_' + randomBytes(32).toString('base64url');
       const expiresAt = now() + lifetime;
       await store.create(digest(token), { schemaVersion: 1, user, expiresAt });
@@ -111,8 +116,8 @@ export function createSessionService({ store, verify = verifySocialCredential, n
       if (!tokenPattern.test(token)) throw new DataError('invalid_session', 401);
       const file = await store.get(digest(token));
       const record = file?.record, user = record?.user;
-      if (record?.schemaVersion !== 1 || !Number.isSafeInteger(record.expiresAt) || record.expiresAt <= now() || !user || !/^(google|facebook)_[a-f0-9]{64}$/.test(user.id) || !['google.com', 'facebook.com'].includes(user.provider) || !user.id.startsWith(user.provider.split('.')[0] + '_')) throw new DataError('invalid_session', 401);
-      return { id: user.id, name: typeof user.name === 'string' ? user.name.slice(0, 160) : '', provider: user.provider };
+      if (record?.schemaVersion !== 1 || !Number.isSafeInteger(record.expiresAt) || record.expiresAt <= now() || !user || !/^(google|facebook|local)_[a-f0-9]{64}$/.test(user.id) || !['google.com', 'facebook.com', 'local'].includes(user.provider) || !user.id.startsWith(user.provider.split('.')[0] + '_')) throw new DataError('invalid_session', 401);
+      return authorizeUser({ id: user.id, name: typeof user.name === 'string' ? user.name.slice(0, 160) : '', provider: user.provider, ...(typeof user.verifiedEmail === 'string' ? { verifiedEmail: user.verifiedEmail } : {}) });
     },
     async signOut(request) {
       assertOrigin(request);
@@ -125,6 +130,6 @@ export function configuredAuth() {
   // Delay constructing the repository until a credential actually needs it.
   let repository;
   const store = { create: (...args) => (repository ||= new GitHubSessionRepository(storageConfig())).create(...args), get: (...args) => (repository ||= new GitHubSessionRepository(storageConfig())).get(...args), revoke: (...args) => (repository ||= new GitHubSessionRepository(storageConfig())).revoke(...args) };
-  return createSessionService({ store });
+  return createSessionService({ store, authorizeUser: accountAccess });
 }
 export const authenticate = request => configuredAuth().authenticate(request);

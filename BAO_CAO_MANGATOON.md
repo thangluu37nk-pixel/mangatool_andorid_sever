@@ -488,6 +488,18 @@ Google còn ở Testing và Meta App chưa phát hành cho người dùng bên n
 
 Workflow Android trên GitHub từng dừng với mã 127 ở `sdkmanager` vì chưa chuẩn bị công cụ SDK. Đã thêm bước `android-actions/setup-android@v4` trước khi cài platform Android 36. [Lượt CI 50966808133](https://github.com/thangluu37nk-pixel/mangatool_andorid_sever/actions/runs/50966808133), commit `3980bcf`, đã đạt cả hai job web và Android; Android hoàn thành unit test, assembleDebug và tải artifact lên GitHub. APK CI dùng chứng chỉ debug của runner, cần đăng ký chứng chỉ đó riêng nếu muốn thử đăng nhập Google/Facebook bằng artifact CI. APK cài trên Samsung nêu trên được build bằng chứng chỉ debug local đã cấu hình với provider.
 
+## 18. Web quản trị và hàng chờ duyệt — bản 0.8.0
+
+Theo yêu cầu mới, web chuyển thành màn đăng nhập → bảng quản trị. Đã bỏ giao diện web độc giả tại trang chủ; URL đọc cũ chuyển về đăng nhập. API đọc nội dung tiếp tục phục vụ Android. Tài khoản quản trị demo được tạo với mật khẩu ngẫu nhiên trong file local riêng bị loại khỏi Git, hash scrypt lưu trong môi trường server.
+
+Đã bổ sung quản lý truyện/chương ba định dạng, tài khoản và quyền admin/editor/reader, duyệt bài/bình luận, thể loại, tab ứng dụng, banner, thông báo trong app, báo cáo vi phạm và nhật ký. Có tìm kiếm, lọc, phân trang, biểu mẫu thêm/sửa/xóa hoặc gỡ công khai; thay đổi cần revision hiện tại. Không tự cấp admin cho người đăng nhập Google/Facebook.
+
+Android chuyển sang danh mục quản lý bởi API, có gửi bài và tác phẩm từ bản thảo, sửa gửi lại/rút bài, xem trạng thái/lý do từ chối, bình luận chờ duyệt và báo cáo nội dung. Cấu hình quản trị đổi tên/thứ tự/ẩn hiện tab có sẵn. Khách giữ dữ liệu cục bộ; nội dung gửi công khai cần đăng nhập và chỉ hiển thị sau duyệt.
+
+Kho quản trị riêng tư đã khởi tạo bằng 6 tác phẩm và nhập 3 hồ sơ đã có, giữ dữ liệu cá nhân. Giới hạn toàn tài liệu 850 KB và 1.000 mục mỗi loại. Thêm tài khoản là hồ sơ chờ liên kết email Google đã xác minh; không tạo tài khoản Google hoặc gửi email. Xóa tài khoản chặn phiên và xóa tài liệu cá nhân hiện tại, còn lịch sử Git; chưa phải xóa sạch khỏi mọi lịch sử lưu trữ.
+
+Kiểm thử local đã đạt 35/35 web/server, production build Next.js và 12/12 Android, APK 0.8.0 tạo thành công. Giao diện đăng nhập demo đã vào bảng điều khiển với kho GitHub thật ở môi trường local. Kết quả deploy và kiểm tra công khai được cập nhật sau khi triển khai; chưa xác minh Android 0.8.0 trên máy thật do ADB chưa có thiết bị. Chi tiết thao tác, API và phần còn thiếu tại [ADMIN.md](ADMIN.md). Chức năng chưa có như tin nhắn nhóm, thanh toán/VIP, push và media không được tính là hoàn tất trong thay đổi này.
+
 ## Phụ lục. Danh mục Activity của ứng dụng
 
 Manifest chứa 189 Activity trong các namespace của MangaToon và 70 Activity của thư viện tích hợp. Bảng dưới liệt kê 189 định danh lớp ứng dụng. Các màn dựa trên fragment, hộp thoại hoặc WebView có thể dùng chung một Activity.

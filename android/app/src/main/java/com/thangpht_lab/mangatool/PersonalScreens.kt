@@ -105,7 +105,12 @@ fun SettingsScreen(store: ReadingStore, back: () -> Unit) {
 }
 
 @Composable
-fun DraftScreen(store: ReadingStore, back: () -> Unit) {
+fun DraftScreen(store: ReadingStore, sync: AccountSync, back: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var publishing by remember { mutableStateOf(false) }
+    var publishStatus by remember { mutableStateOf("") }
+    var login by remember { mutableStateOf(false) }
+    if (login) LoginDialog(sync) { login = false }
     var editing by remember { mutableStateOf(false) }
     var draftId by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -122,6 +127,10 @@ fun DraftScreen(store: ReadingStore, back: () -> Unit) {
             }
             OutlinedTextField(title, { title = it.take(120); persist(newTitle = title) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.draft_title)) }, singleLine = true)
             OutlinedTextField(body, { body = it; persist(newBody = body) }, Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), label = { Text(stringResource(R.string.draft_body)) })
+            if (publishStatus.isNotBlank()) Text(publishStatus, color = Teal)
+            Button(enabled = !publishing && title.isNotBlank() && body.isNotBlank(), onClick = {
+                if (sync.identity == null) login = true else scope.launch { publishing = true; publishStatus = ""; try { persist(); sync.submit("work", title, body, clientId = draftId); publishStatus = "Đã gửi tác phẩm chờ duyệt. Xem trạng thái ở Cộng đồng → Bài của tôi." } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (failure: Exception) { publishStatus = publishingError(failure) } finally { publishing = false } }
+            }) { Text(if (publishing) "Đang gửi…" else "Gửi tác phẩm duyệt đăng") }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.word_count, body.split(Regex("\\s+")).count { it.isNotBlank() }), Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = { persist(); editing = false }) { Text(stringResource(R.string.save_draft)) }
@@ -140,70 +149,4 @@ fun DraftScreen(store: ReadingStore, back: () -> Unit) {
         }
     }
     delete?.let { id -> AlertDialog(onDismissRequest = { delete = null }, title = { Text(stringResource(R.string.delete_draft)) }, confirmButton = { TextButton(onClick = { store.removeEntry("drafts", id); delete = null }) { Text(stringResource(R.string.delete)) } }, dismissButton = { TextButton(onClick = { delete = null }) { Text(stringResource(R.string.cancel)) } }) }
-}
-
-@Composable
-fun CommunityScreen(store: ReadingStore) {
-    var topic by remember { mutableStateOf("") }
-    var writing by remember { mutableStateOf(false) }
-    var opened by remember { mutableStateOf<Entry?>(null) }
-    val entries = store.entries("posts")
-    val topics = listOf("" to R.string.topic_all, "reading" to R.string.topic_reading, "creative" to R.string.topic_creative)
-    LazyColumn(contentPadding = PaddingValues(22.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.community), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                FilledTonalIconButton(onClick = { writing = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.new_post)) }
-            }
-            Text(stringResource(R.string.new_post_heading), Modifier.padding(vertical = 12.dp), color = Muted)
-            Text(stringResource(R.string.post_local), color = Teal, style = MaterialTheme.typography.labelMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { topics.forEach { (key, label) -> FilterChip(topic == key, { topic = key }, label = { Text(stringResource(label), style = MaterialTheme.typography.labelSmall) }) } }
-        }
-        val visible = entries.filter { topic.isEmpty() || it.topic == topic }
-        if (visible.isEmpty()) item { EmptyState(R.string.no_posts); Button(onClick = { writing = true }) { Text(stringResource(R.string.new_post)) } }
-        items(visible, key = { it.id }) { post ->
-            Card(onClick = { opened = post }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(post.author, color = Teal, style = MaterialTheme.typography.labelMedium)
-                    Text(post.title, style = MaterialTheme.typography.titleLarge)
-                    Text(post.body, maxLines = 4, style = MaterialTheme.typography.bodyMedium, color = Muted)
-                    Row {
-                        TextButton(onClick = { store.toggle("post-like/${post.id}") }) { Icon(if (store.flag("post-like/${post.id}")) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, null, Modifier.size(18.dp)); Text(stringResource(if (store.flag("post-like/${post.id}")) R.string.liked else R.string.like)) }
-                        TextButton(onClick = { opened = post }) { Text(stringResource(R.string.comments)) }
-                    }
-                }
-            }
-        }
-    }
-    if (writing) ComposePostDialog(store) { writing = false }
-    opened?.let { post -> CommentsDialog("post/${post.id}", store, post) { opened = null } }
-}
-
-@Composable
-private fun ComposePostDialog(store: ReadingStore, close: () -> Unit) {
-    var title by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
-    var creative by remember { mutableStateOf(false) }
-    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.new_post)) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(title, { title = it.take(120) }, label = { Text(stringResource(R.string.post_title)) })
-            OutlinedTextField(body, { body = it.take(5000) }, label = { Text(stringResource(R.string.post_body)) }, minLines = 4)
-            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(creative, { creative = it }); Text(stringResource(R.string.topic_creative)) }
-        }
-    }, confirmButton = { TextButton(enabled = title.isNotBlank() && body.isNotBlank(), onClick = { store.saveEntry("posts", title, body, if (creative) "creative" else "reading"); close() }) { Text(stringResource(R.string.post_submit)) } }, dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } })
-}
-
-@Composable
-fun CommentsDialog(target: String, store: ReadingStore, post: Entry? = null, close: () -> Unit) {
-    var body by remember { mutableStateOf("") }
-    val key = "comments/$target"
-    AlertDialog(onDismissRequest = close, title = { Text(post?.title ?: stringResource(R.string.comments)) }, text = {
-        Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            post?.let { Text(it.body) }
-            val entries = store.entries(key)
-            if (entries.isEmpty()) Text(stringResource(R.string.no_comments), color = Muted)
-            entries.forEach { entry -> Column { Text(entry.author, color = Teal, style = MaterialTheme.typography.labelMedium); Text(entry.body); TextButton(onClick = { store.removeEntry(key, entry.id) }) { Text(stringResource(R.string.delete)) } } }
-            OutlinedTextField(body, { body = it.take(2000) }, label = { Text(stringResource(R.string.comment_hint)) })
-        }
-    }, confirmButton = { TextButton(enabled = body.isNotBlank(), onClick = { store.saveEntry(key, "", body); body = "" }) { Text(stringResource(R.string.send)) } }, dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.back)) } })
 }

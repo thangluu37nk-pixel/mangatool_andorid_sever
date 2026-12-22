@@ -18,6 +18,7 @@ output/verification/
 android/keystore.properties
 
 output/releases/
+/output/admin-demo-credentials.txt
 
 # Separate Git checkout for the Pages admin.
 /server/

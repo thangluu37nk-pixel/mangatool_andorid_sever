@@ -1,9 +1,7 @@
-import { getWork } from "../../../../../lib/catalog.js";
+import { publicContent } from '../../../../../lib/server/control-handlers.js';
+export const dynamic = 'force-dynamic';
 
 export async function GET(_request, { params }) {
   const { workId } = await params;
-  const work = getWork(workId);
-  return work
-    ? Response.json({ work })
-    : Response.json({ error: "work_not_found" }, { status: 404 });
+  return publicContent('work', _request, { workId });
 }

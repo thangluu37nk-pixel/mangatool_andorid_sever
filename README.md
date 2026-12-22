@@ -1,6 +1,6 @@
 # MangaTool
 
-Ứng dụng Android Kotlin/Compose và web React/Next.js. Bản 0.7.0 có năm khu điều hướng, sáu tác phẩm mẫu cho truyện tranh, tiểu thuyết và truyện chat. Android có tìm kiếm/lọc, xếp hạng, reader với cài đặt, tải offline, theo dõi tác giả, lịch sử, bình luận, bài viết và tự lưu bản thảo. Web có danh mục/lọc, reader ba định dạng, Tủ sách, bài viết và trình soạn bản thảo.
+Ứng dụng Android Kotlin/Compose và web quản trị React/Next.js. Bản 0.8.0 mở web bằng màn đăng nhập rồi vào bảng điều khiển quản lý truyện/chương, tài khoản, duyệt bài/bình luận, thể loại, trang ứng dụng, banner, thông báo và báo cáo vi phạm. [Hướng dẫn quản trị và tài khoản demo](ADMIN.md).
 
 Server Render Free đã triển khai ngày 22/12/2026 tại [MangaTool](https://mangatool-api-free.onrender.com). Health check, web, ảnh và API đọc truyện đã kiểm tra qua HTTPS. Bản 0.7.0 chuyển sang Google/Meta trực tiếp và repo riêng tư, không dùng Firebase. Trạng thái đăng nhập thật được ghi trong báo cáo.
 
@@ -23,7 +23,11 @@ npm --prefix web run start:deploy
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `/` | Danh mục và tìm kiếm trên web |
+| `/` | Đăng nhập quản trị |
+| `/admin` | Bảng điều khiển có phân quyền server |
+| `/api/v1/catalog` | Nội dung truyện đã xuất bản cho Android |
+| `/api/v1/app/config` | Cấu hình tab, thể loại, banner và thông báo |
+| `/api/v1/me/submissions` | Nội dung gửi duyệt của tài khoản đã xác thực |
 | `/api/v1/health` | Trạng thái server |
 | `/api/v1/works?q=tram+mua` | Danh mục hoặc kết quả tìm kiếm |
 | `/api/v1/works/tram-mua` | Chi tiết và danh sách chương |
@@ -41,7 +45,7 @@ adb shell am start -n com.thangpht_lab.mangatool/.MainActivity
 
 Để đổi server, build với `-PmangatoolApiUrl=https://ten-mien-cua-ban`. Để test debug với server trên Mac, truyền `-PmangatoolApiUrl=` và chạy `adb reverse tcp:3000 tcp:3000`.
 
-Danh mục Android ưu tiên `data/catalog.json` công khai của repo Pages, sau đó thử API Node.js. Khi mất cả hai nguồn, app dùng cache hoặc danh mục mẫu đóng gói trong APK. Dữ liệu tài khoản gọi API Node.js, server kiểm tra phiên MangaTool rồi đọc/ghi repo GitHub riêng tư.
+Android 0.8.0 lấy danh mục từ API Node.js để nhận thay đổi quản trị; mất mạng thì dùng cache hoặc mẫu đóng gói. Dữ liệu tài khoản gọi API Node.js, server kiểm tra phiên MangaTool rồi đọc/ghi repo GitHub riêng tư. Bài đăng công khai có luồng duyệt tách khỏi bản nháp cá nhân.
 
 ## Đưa web và API lên mạng
 
@@ -51,6 +55,6 @@ Danh mục Android ưu tiên `data/catalog.json` công khai của repo Pages, sa
 
 Trang quản trị CRUD cho GitHub Pages nằm trong [server/mangatool_andorid_sever](server/mangatool_andorid_sever/README.md). Trang tĩnh này đọc/ghi catalog bằng GitHub Contents API. Dữ liệu cá nhân nằm trong repo riêng tư khác. [GitHub Pages phục vụ web tĩnh](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
 
-Web độc giả và API trong `web/` dùng môi trường Next.js/Node.js. GitHub chạy [workflow build/test](.github/workflows/build.yml). [Triển khai Next.js](https://nextjs.org/docs/app/getting-started/deploying).
+Web quản trị và API trong `web/` dùng môi trường Next.js/Node.js. GitHub chạy [workflow build/test](.github/workflows/build.yml). [Triển khai Next.js](https://nextjs.org/docs/app/getting-started/deploying).
 
 Render kết nối repo `thangluu37nk-pixel/mangatool_andorid_sever`, nhánh `deploy/render-free`, thư mục `web`, tự deploy khi mã nguồn web thay đổi. Lệnh build là `npm ci && npm run build:deploy`, lệnh start là `npm run start:deploy`.

@@ -23,24 +23,14 @@ data class Chapter(
 
 class Catalog(private val context: Context, private val origin: String) {
     private val files = context.filesDir
-    private val repositoryUrl = "https://raw.githubusercontent.com/thangluu37nk-pixel/mangatool_andorid_sever/main/data/catalog.json"
 
     suspend fun works(): List<Work> {
         val source = try {
-            get("", "repository-catalog.json", preferCache = false, source = repositoryUrl)
+            get("/catalog", "managed-catalog.json", preferCache = false)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            try {
-                get("/works", "catalog-v2.json", preferCache = false)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                withContext(Dispatchers.IO) {
-                    val text = context.assets.open("sample-catalog.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    JSONObject(text).also { java.io.File(files, "repository-catalog.json").writeText(text) }
-                }
-            }
+            withContext(Dispatchers.IO) { JSONObject(context.assets.open("sample-catalog.json").bufferedReader(Charsets.UTF_8).use { it.readText() }) }
         }
         val result = source.getJSONArray("works")
         return result.items { getJSONObject(it).toWork() }
@@ -48,9 +38,10 @@ class Catalog(private val context: Context, private val origin: String) {
 
     suspend fun chapter(workId: String, chapterId: String): Chapter {
         require(workId.matches(Regex("[a-z0-9-]+")) && chapterId.matches(Regex("[a-z0-9-]+")))
-        val repository = java.io.File(files, "repository-catalog.json")
-        val value = if (repository.isFile) withContext(Dispatchers.IO) {
-            val works = JSONObject(repository.readText()).getJSONArray("works")
+        val repository = java.io.File(files, "managed-catalog.json")
+        val value = withContext(Dispatchers.IO) {
+            val document = if (repository.isFile) repository.readText() else context.assets.open("sample-catalog.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val works = JSONObject(document).getJSONArray("works")
             val work = works.items { getJSONObject(it) }.first { it.getString("id") == workId }
             val chapters = work.getJSONArray("chapters").items { getJSONObject(it) }
             val index = chapters.indexOfFirst { it.getString("id") == chapterId }
@@ -58,7 +49,7 @@ class Catalog(private val context: Context, private val origin: String) {
             JSONObject(chapters[index].toString())
                 .put("previousId", chapters.getOrNull(index - 1)?.getString("id") ?: JSONObject.NULL)
                 .put("nextId", chapters.getOrNull(index + 1)?.getString("id") ?: JSONObject.NULL)
-        } else get("/works/$workId/chapters/$chapterId", "$workId-$chapterId.json").getJSONObject("chapter")
+        }
         return Chapter(
             value.getString("id"), value.getString("title"), value.strings("paragraphs"),
             value.optJSONArray("messages")?.items {
@@ -70,16 +61,10 @@ class Catalog(private val context: Context, private val origin: String) {
     }
 
     suspend fun download(workId: String, chapters: List<ChapterSummary>, onProgress: suspend (Int) -> Unit) {
-        val repository = java.io.File(files, "repository-catalog.json")
-        if (repository.isFile) {
-            get("", "repository-catalog.json", networkRequired = true, source = repositoryUrl)
-            chapters.forEachIndexed { index, item -> chapter(workId, item.id); onProgress(index + 1) }
-            return
-        }
-        chapters.forEachIndexed { index, chapter ->
-            get("/works/$workId/chapters/${chapter.id}", "$workId-${chapter.id}.json", networkRequired = true)
-            onProgress(index + 1)
-        }
+        val catalog = get("/catalog", "managed-catalog.json", networkRequired = true).getJSONArray("works")
+        val work = catalog.items { getJSONObject(it) }.first { it.getString("id") == workId }
+        publicArt(context, work.optString("cover"))
+        chapters.forEachIndexed { index, item -> val content = chapter(workId, item.id); content.images.forEach { publicArt(context, it) }; onProgress(index + 1) }
     }
 
     private suspend fun get(path: String, cacheName: String, networkRequired: Boolean = false, preferCache: Boolean = true, source: String = "$origin/api/v1$path"): JSONObject = withContext(Dispatchers.IO) {

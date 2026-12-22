@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun HomeScreen(works: List<Work>, store: ReadingStore, open: (Work) -> Unit, search: () -> Unit, ranking: () -> Unit, genres: () -> Unit, notifications: () -> Unit) {
+fun HomeScreen(works: List<Work>, store: ReadingStore, open: (Work) -> Unit, search: () -> Unit, ranking: () -> Unit, genres: () -> Unit, notifications: () -> Unit, appConfig: org.json.JSONObject? = null) {
     var selected by remember { mutableStateOf("all") }
     val visible = works.filter { selected == "all" || it.format == selected }
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -52,9 +52,11 @@ fun HomeScreen(works: List<Work>, store: ReadingStore, open: (Work) -> Unit, sea
             }
         }
         item {
-            val featured = visible.firstOrNull() ?: return@item
+            val banners = appConfig?.optJSONArray("banners")
+            val featuredId = banners?.optJSONObject(0)?.optString("workId")
+            val featured = visible.find { it.id == featuredId } ?: visible.firstOrNull() ?: return@item
             Box(Modifier.padding(horizontal = 22.dp).fillMaxWidth().height(205.dp).clip(RoundedCornerShape(22.dp)).clickable { open(featured) }) {
-                Image(painterResource(artResource(featured.cover)), featured.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+                RemoteArt(banners?.optJSONObject(0)?.takeIf { featured.id == featuredId }?.optString("image") ?: featured.cover, featured.title, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xF0192938), Color(0xA0192938), Color.Transparent))))
                 Column(Modifier.width(230.dp).padding(20.dp).align(Alignment.CenterStart), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.today_pick), color = Color(0xFFE8C991), fontSize = 10.sp, letterSpacing = 1.5.sp)
@@ -98,7 +100,7 @@ fun HomeScreen(works: List<Work>, store: ReadingStore, open: (Work) -> Unit, sea
 }
 
 @Composable
-fun GenresScreen(works: List<Work>, store: ReadingStore, search: () -> Unit, open: (Work) -> Unit) {
+fun GenresScreen(works: List<Work>, store: ReadingStore, search: () -> Unit, appConfig: org.json.JSONObject? = null, open: (Work) -> Unit) {
     var format by remember { mutableStateOf("all") }
     var tag by remember { mutableStateOf("") }
     var status by remember { mutableIntStateOf(0) }
@@ -117,7 +119,7 @@ fun GenresScreen(works: List<Work>, store: ReadingStore, search: () -> Unit, ope
             }
             FormatFilters(format) { format = it }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (listOf("") + works.flatMap { it.tags }.distinct()).forEach { value ->
+                (listOf("") + (appConfig?.optJSONArray("categories")?.let { array -> (0 until array.length()).map { array.getJSONObject(it).getString("name") } } ?: works.flatMap { it.tags }.distinct())).forEach { value ->
                     FilterChip(tag == value, { tag = value }, label = { Text(value.ifEmpty { stringResource(R.string.all) }) })
                 }
             }

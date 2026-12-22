@@ -18,6 +18,11 @@ class AccountApi(private val origin: String, private val expectedUser: String? =
         suspend fun configuration(origin: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/auth/config")
         suspend fun signIn(origin: String, provider: String, credential: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/auth/login", method = "POST", body = JSONObject().put("provider", provider).put("credential", credential).put("channel", "android"))
         suspend fun signOut(origin: String, token: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/auth/logout", token, "POST")
+        suspend fun appConfig(origin: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/app/config")
+        suspend fun publicPosts(origin: String, target: String? = null): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/posts" + (target?.let { "?target=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: ""))
+        suspend fun submissions(origin: String, token: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/me/submissions", token)
+        suspend fun submit(origin: String, token: String, body: JSONObject, withdraw: Boolean = false): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/me/submissions", token, if (withdraw) "DELETE" else "POST", body)
+        suspend fun report(origin: String, token: String, target: String, reason: String): JSONObject = fetch(origin.trimEnd('/') + "/api/v1/me/reports", token, "POST", JSONObject().put("target", target).put("reason", reason))
         private suspend fun fetch(url: String, token: String? = null, method: String = "GET", body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
             if (url.startsWith('/')) throw AccountFailure("authentication_not_configured")
             val read = method == "GET"

@@ -120,4 +120,23 @@ class AccountSync(context: Context, private val store: ReadingStore) {
     }
     fun localValue(key: String) = store.snapshot().opt(key)?.toString().orEmpty()
     fun remoteValue(key: String) = remoteConflict.opt(key)?.toString().orEmpty()
+    suspend fun submissions(): JSONObject {
+        check(identity != null) { "Vui lòng đăng nhập" }
+        return AccountApi.submissions(origin, social.token())
+    }
+    suspend fun submit(type: String, title: String, body: String, topic: String = "reading", target: String = "", id: String? = null, withdraw: Boolean = false, clientId: String? = null): JSONObject {
+        check(identity != null) { "Vui lòng đăng nhập" }
+        val existing = submissions()
+        val payload = JSONObject().put("revision", existing.opt("revision") ?: JSONObject.NULL).put("type", type).put("title", title).put("body", body).put("topic", topic).put("target", target)
+        id?.let { payload.put("id", it) }
+        clientId?.let { payload.put("clientId", it) }
+        val result = AccountApi.submit(origin, social.token(), payload, withdraw)
+        if (result.optBoolean("conflict")) throw AccountFailure("concurrent_changes")
+        return result.getJSONObject("item")
+    }
+    suspend fun report(target: String, reason: String) {
+        check(identity != null) { "Vui lòng đăng nhập" }
+        val result = AccountApi.report(origin, social.token(), target, reason)
+        if (result.optBoolean("conflict")) throw AccountFailure("concurrent_changes")
+    }
 }

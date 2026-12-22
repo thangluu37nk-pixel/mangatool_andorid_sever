@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -34,7 +35,31 @@ fun artResource(name: String) = if (name == "stars") R.drawable.stars else R.dra
 
 @Composable
 fun Cover(work: Work, modifier: Modifier = Modifier) {
-    Image(painterResource(artResource(work.cover)), work.title, modifier.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+    RemoteArt(work.cover, work.title, modifier.clip(RoundedCornerShape(12.dp)))
+}
+
+private val artCache = object : android.util.LruCache<String, android.graphics.Bitmap>(12 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: android.graphics.Bitmap): Int = value.byteCount
+}
+@Composable
+fun RemoteArt(source: String, description: String?, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val bitmap by produceState<android.graphics.Bitmap?>(artCache.get(source), source) {
+        if (!source.startsWith("https://") || value != null) return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val bytes = publicArt(context, source) ?: return@withContext null
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                check(bounds.outWidth > 0 && bounds.outHeight > 0)
+                val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = 1; while (maxOf(bounds.outWidth, bounds.outHeight) / inSampleSize > 1800) inSampleSize *= 2 }
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.also { artCache.put(source, it) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { null }
+        }
+    }
+    if (bitmap != null) Image(bitmap!!.asImageBitmap(), description, modifier, contentScale = scale)
+    else Image(painterResource(artResource(source)), description, modifier, contentScale = scale)
 }
 
 @Composable

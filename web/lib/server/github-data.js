@@ -59,6 +59,16 @@ export class GitHubDataRepository {
     }
     throw new DataError('concurrent_changes', 409);
   }
+  async delete(uid) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const file = await this.read(uid);
+      if (!file.sha) return;
+      const response = await this.request(this.endpoint(uid), { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ branch: this.branch, message: 'Remove MangaTool account document', sha: file.sha }) });
+      if (response.ok || response.status === 404) return;
+      if (response.status !== 409) throw new DataError('storage_write_failed');
+    }
+    throw new DataError('concurrent_changes', 409);
+  }
 }
 export function configuredRepository() {
   return new GitHubDataRepository({ owner: process.env.GITHUB_DATA_OWNER, repo: process.env.GITHUB_DATA_REPO, token: process.env.GITHUB_DATA_TOKEN, branch: process.env.GITHUB_DATA_BRANCH || 'main' });
