@@ -474,6 +474,7 @@ Mã 0.7.0 đã được đưa lên nhánh GitHub `deploy/render-free` và triể
 | Google trên web | Đăng nhập thành công qua Google Identity Services, API phiên xác nhận provider `google.com` |
 | Đăng xuất Google trên web | API phiên trả 401 sau đăng xuất |
 | Facebook trên web | Đăng nhập thành công qua SDK Meta, API phiên xác nhận provider `facebook.com`, API dữ liệu trả 200 |
+| Khôi phục phiên Facebook sau khi tải lại trang web | Cùng định danh tài khoản trước/sau tải lại, API phiên và dữ liệu đều trả 200; biên bản không chứa thông tin cá nhân tại `output/verification/direct-auth-2026-12-22/web-facebook-refresh.json` |
 
 Hai lần thử Google trên Android và web dùng hai tài khoản khác nhau. Tài khoản web mới có dữ liệu rỗng, tách biệt với tài khoản Android. Kết quả này xác minh phân tách tài khoản, chưa xác minh khôi phục cùng một tài khoản trên hai thiết bị. Không ghi tên, email hoặc token của tài khoản thử vào báo cáo.
 
@@ -485,7 +486,7 @@ Chưa kiểm thử Facebook trên Android, khôi phục cùng một tài khoản
 
 Google còn ở Testing và Meta App chưa phát hành cho người dùng bên ngoài. Facebook web thành công với tài khoản có quyền thử nghiệm không chứng minh mọi tài khoản Facebook đều đăng nhập được. Chưa nộp xét duyệt Meta, chưa tạo AAB ký upload key và chưa đăng app lên Google Play. Mục Google Play trong cấu hình Android Meta chỉ ghi thông tin nền tảng; nếu dashboard yêu cầu URL cửa hàng hợp lệ thì cần hoàn tất yêu cầu đó trước khi xác nhận Facebook Android.
 
-Workflow Android trên GitHub từng dừng với mã 127 ở `sdkmanager` vì chưa chuẩn bị công cụ SDK. Đã thêm bước `android-actions/setup-android@v4` trước khi cài platform Android 36; chỉ ghi nhận CI đạt sau khi lượt chạy mới hoàn tất. Các kết quả 27/27 web và 12/12 Android nêu trên là kiểm thử local đã hoàn tất.
+Workflow Android trên GitHub từng dừng với mã 127 ở `sdkmanager` vì chưa chuẩn bị công cụ SDK. Đã thêm bước `android-actions/setup-android@v4` trước khi cài platform Android 36. [Lượt CI 50966808133](https://github.com/thangluu37nk-pixel/mangatool_andorid_sever/actions/runs/50966808133), commit `3980bcf`, đã đạt cả hai job web và Android; Android hoàn thành unit test, assembleDebug và tải artifact lên GitHub. APK CI dùng chứng chỉ debug của runner, cần đăng ký chứng chỉ đó riêng nếu muốn thử đăng nhập Google/Facebook bằng artifact CI. APK cài trên Samsung nêu trên được build bằng chứng chỉ debug local đã cấu hình với provider.
 
 ## Phụ lục. Danh mục Activity của ứng dụng
 
