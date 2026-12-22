@@ -1,0 +1,19 @@
+# A single Free web service. No database, disk, cron job, or paid add-on.
+services:
+  - type: web
+    name: mangatool-api-free
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: web
+    buildCommand: npm ci && npm run build:deploy
+    startCommand: npm run start:deploy
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24.12.0"
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
